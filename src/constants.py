@@ -1,0 +1,20 @@
+from uuid import UUID
+
+DEFAULT_USER_ROLE_ID = UUID("1cf81e65-ef64-4b48-b813-67db0f30d497")
+MANAGER_ROLE_ID = UUID("4f481b6b-84f6-4f96-a761-b4a8ae2c8fc8")
+HELPER_ROLE_ID = UUID("2803c4fe-ec0d-4f7e-b97f-9d460612c4eb")
+ADMIN_ROLE_ID = UUID("72e2dc99-f0ef-4e18-b8d8-3ab1e0c3501d")
+
+SYSTEM_ROLE_IDS = {
+    DEFAULT_USER_ROLE_ID,
+    MANAGER_ROLE_ID,
+    HELPER_ROLE_ID,
+    ADMIN_ROLE_ID,
+}
+
+DEFAULT_ROLE_NAMES = {
+    DEFAULT_USER_ROLE_ID: "Пользователь",
+    MANAGER_ROLE_ID: "Менеджер",
+    HELPER_ROLE_ID: "Хелпер",
+    ADMIN_ROLE_ID: "Админ",
+}

@@ -1,0 +1,10 @@
+alembic
+bcrypt<5
+email-validator
+fastapi
+pyjwt
+psycopg[binary]
+pydantic-settings
+python-multipart
+sqlalchemy
+uvicorn[standard]
