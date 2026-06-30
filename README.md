@@ -1,58 +1,54 @@
-# ProjectEM
+# ProjectEM Auth API
 
-`ProjectEM` — backend-приложение на `FastAPI` с собственной системой аутентификации, авторизации и разграничения прав доступа.
+`ProjectEM Auth API` — учебно-практический backend-проект на `FastAPI`, который демонстрирует полный цикл работы с пользователями: регистрацию, авторизацию, JWT-сессии, ролевую модель доступа и защищённые административные endpoints.
 
-Проект сделан как `API-first` решение. Основной акцент — на:
-- регистрации, логине и логауте пользователя;
-- идентификации пользователя после входа;
-- мягком удалении аккаунта;
-- ролевой модели доступа;
-- управлении ролями и правами через административный API;
-- демонстрации доступа к бизнес-ресурсу `products`.
+Проект можно использовать как портфолио-пример Junior Backend Python-разработчика: в нём есть разделение на `api`, `schemas`, `models`, `services`, работа с PostgreSQL, миграции Alembic, cookie-based JWT и unit-тесты сервисного слоя.
 
-## Что реализовано
+## Кратко о проекте
 
-- регистрация пользователя с валидацией ФИО, email, login и пароля;
+Основная идея — показать, как устроить API-first backend с понятной архитектурой и разграничением прав доступа.
+
+Сервис покрывает несколько прикладных сценариев:
+
+- регистрация пользователя с валидацией входных данных;
 - вход по `login` или `email`;
-- `access` и `refresh` JWT в cookie;
-- получение текущего пользователя;
-- обновление профиля;
-- мягкое удаление собственного аккаунта через `user_is_active = false`;
+- выдача `access` и `refresh` JWT;
+- хранение токенов в cookie;
+- получение и обновление текущего пользователя;
+- мягкое удаление аккаунта через `user_is_active = false`;
 - RBAC-модель `user -> role -> permissions`;
-- административный API для управления товарами, пользователями, ролями и правами;
-- хранение и выдача списка товаров как бизнес-ресурса;
-- unit tests для сервисного слоя.
+- административное управление пользователями, ролями, правами и товарами;
+- демонстрация защищённого бизнес-ресурса `products`.
 
-## Технологии
+## Стек
 
-- `FastAPI`
-- `SQLAlchemy` Async ORM
-- `PostgreSQL`
-- `Alembic`
-- `Pydantic v2`
-- `PyJWT`
-- `bcrypt`
-- `pytest`
-- `pytest-asyncio`
+| Зона | Технологии |
+|---|---|
+| Backend | `FastAPI`, `Uvicorn`, `Pydantic v2` |
+| Database | `PostgreSQL`, `SQLAlchemy Async ORM`, `Alembic` |
+| Auth | `JWT`, `PyJWT`, `bcrypt`, cookie-based auth |
+| Testing | `pytest`, `pytest-asyncio` |
+| Infrastructure | `Docker`, `docker compose`, `.env` configuration |
 
-## Структура проекта
+## Архитектура
 
 ```text
 ProjectEM/
-├── alembic/                  # миграции БД
+├── alembic/                  # миграции базы данных
 ├── assets/                   # статические файлы и изображения товаров
 ├── src/
-│   ├── api/                  # роутеры FastAPI
+│   ├── api/                  # FastAPI routers
+│   │   ├── routes/           # auth, user, admin, products, main
+│   │   └── router.py         # сборка общего API router
 │   ├── models/               # SQLAlchemy-модели
 │   ├── schemas/              # Pydantic-схемы и валидация
 │   ├── services/             # бизнес-логика
-│   ├── config.py             # настройки из .env
+│   ├── config.py             # настройки приложения из .env
 │   ├── database.py           # engine, session, Base
-│   └── main.py               # точка входа приложения
+│   └── main.py               # создание FastAPI-приложения
 ├── tests/
-│   ├── conftest.py           # общие фикстуры для unit tests
-│   └── unit/
-│       └── services/         # unit tests сервисов
+│   ├── conftest.py
+│   └── unit/                 # unit-тесты сервисного слоя
 ├── docker-compose.yml
 ├── Dockerfile.backend
 ├── pytest.ini
@@ -61,108 +57,53 @@ ProjectEM/
 └── README.md
 ```
 
-## Быстрый старт
+Главная точка входа — `src/main.py`. Приложение создаётся через `get_application()`, подключает общий `api_router`, CORS middleware и отдаёт статические файлы из `assets`.
 
-### 1. Подготовить конфиг
+## Возможности API
 
-```powershell
-Copy-Item .env.example .env
-```
+### Auth
 
-После этого при необходимости измените:
-- `SECRET_KEY`
-- параметры подключения к PostgreSQL
-- cookie/security-настройки
+- `POST /auth/signup` — регистрация пользователя;
+- `POST /auth/signin` — вход по логину или email;
+- `POST /auth/logout` — выход пользователя;
+- `POST /auth/refresh` — обновление access token через refresh token;
+- cookie-based хранение JWT.
 
-### 2. Установить зависимости
+### User
 
-```powershell
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
+- получение данных текущего пользователя;
+- обновление профиля;
+- изменение email, имени, логина или пароля;
+- мягкое удаление собственного аккаунта.
 
-Для запуска тестов:
+### Admin
 
-```powershell
-pip install -r requirements-dev.txt
-```
+- просмотр пользователей;
+- восстановление мягко удалённых пользователей;
+- управление ролями;
+- управление permissions;
+- управление товарами;
+- защита административных маршрутов через RBAC.
 
-### 3. Применить миграции
+### Products
 
-```powershell
-.\venv\Scripts\python.exe -m alembic upgrade head
-```
+- создание товара;
+- просмотр списка товаров;
+- обновление товара;
+- удаление товара;
+- загрузка изображения товара;
+- проверка прав на операции с товаром.
 
-### 4. Запустить приложение
-
-```powershell
-.\venv\Scripts\python.exe -m uvicorn src.main:app --reload
-```
-
-После запуска API доступно по адресу:
-- [http://localhost:8000](http://localhost:8000)
-
-Документация:
-- [http://localhost:8000/docs](http://localhost:8000/docs)
-- [http://localhost:8000/redoc](http://localhost:8000/redoc)
-
-Служебные маршруты:
-- `GET /` — краткая информация о сервисе
-- `GET /health` — healthcheck
-
-## Запуск через Docker
-
-```powershell
-docker compose up --build
-```
-
-Контейнер backend при старте применяет миграции автоматически.
-
-## Переменные окружения
-
-Настройки загружаются через `Settings(BaseSettings)` из [src/config.py](/E:/ProjectEM/src/config.py).
-
-Основные переменные:
-- `PROJECT_NAME`
-- `PROJECT_VERSION`
-- `DEBUG`
-- `API_PREFIX`
-- `SECRET_KEY`
-- `ALGORITHM`
-- `ACCESS_TOKEN_EXPIRE_MINUTES`
-- `REFRESH_TOKEN_EXPIRE_DAYS`
-- `ACCESS_COOKIE_NAME`
-- `REFRESH_COOKIE_NAME`
-- `AUTH_COOKIE_SECURE`
-- `AUTH_COOKIE_SAMESITE`
-- `ASSETS_DIR`
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_DB`
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
-
-## Схема базы данных
-
-В проекте используются 4 ключевые сущности:
-- `users`
-- `roles`
-- `permissions`
-- `products`
-
-### ER-схема
+## Модель данных
 
 ```mermaid
 erDiagram
-    ROLES ||--|| PERMISSIONS : "имеет набор прав"
-    ROLES ||--o{ USERS : "назначается пользователям"
+    ROLES ||--|| PERMISSIONS : "has"
+    ROLES ||--o{ USERS : "assigned_to"
 
     USERS {
         uuid user_id PK
         string user_login UK
-        string user_f_name
-        string user_s_name
-        string user_m_name
         string user_email UK
         string user_password
         bool user_is_active
@@ -205,242 +146,169 @@ erDiagram
     }
 ```
 
-### Назначение таблиц
+## RBAC-логика
 
-#### `users`
+В проекте используется `Role Based Access Control`.
 
-Хранит:
-- login пользователя;
-- email пользователя;
-- хэш пароля;
-- ФИО по частям;
-- признак активности `user_is_active`;
-- ссылку на роль.
+Проверка доступа построена по цепочке:
 
-Мягкое удаление пользователя реализовано через `user_is_active = false`.
-
-#### `roles`
-
-Хранит роли пользователей. У пользователя одна роль, у роли может быть много пользователей.
-
-#### `permissions`
-
-Хранит набор permission-флагов для роли. Именно эта таблица определяет, к каким ресурсам и действиям роль имеет доступ.
-
-#### `products`
-
-Хранит бизнес-объекты, которые используются для демонстрации работы системы доступа.  
-Изображение хранится в файловой системе, а в БД записывается только путь.
-
-## Модель разграничения доступа
-
-В проекте используется `RBAC` (`Role Based Access Control`).
-
-Цепочка проверки доступа:
 1. Пользователь проходит аутентификацию.
-2. Сервер создает `access` и `refresh` токены.
-3. По `access` token сервер определяет пользователя.
-4. Пользователь связан с одной ролью.
-5. Роль связана с одной записью `permissions`.
-6. Перед выполнением защищенной операции проверяется соответствующий permission-флаг.
+2. Backend определяет пользователя по `access` token.
+3. Пользователь связан с одной ролью.
+4. Роль связана с набором permissions.
+5. Перед выполнением защищённого действия проверяется соответствующий permission-флаг.
 
-Если пользователь не определён:
-- возвращается `401 Unauthorized`.
+Типовые ответы:
 
-Если пользователь определён, но прав недостаточно:
-- возвращается `403 Forbidden`.
-
-### Ресурсы
-
-Система управляет доступом к следующим ресурсам:
-- `products`
-- `users`
-- `roles`
-- `permissions`
-- `own profile`
-
-### Действия
-
-Поддерживаемые действия:
-- `create`
-- `read/list`
-- `update`
-- `delete`
-- `restore`
-
-### Соответствие прав и ресурсов
-
-| Поле permissions | Ресурс | Действие |
-|---|---|---|
-| `create_new_product` | products | создание |
-| `update_product` | products | изменение |
-| `delete_product` | products | удаление |
-| `check_user` | users | просмотр списка |
-| `update_user` | users | изменение |
-| `delete_user` | users | мягкое удаление |
-| `recovery_user` | users | восстановление |
-| `create_new_role` | roles | создание |
-| `update_role` | roles | переименование |
-| `read_permision_the_role` | permissions | просмотр |
-| `update_permision_the_role` | permissions | изменение |
-| `delete_role` | roles | удаление |
+- `401 Unauthorized` — пользователь не авторизован;
+- `403 Forbidden` — пользователь авторизован, но прав недостаточно.
 
 ## Роли по умолчанию
 
-### `Пользователь`
+| Роль | Назначение |
+|---|---|
+| `Пользователь` | базовая роль после регистрации |
+| `Менеджер` | управление товарами |
+| `Хелпер` | просмотр пользователей и восстановление аккаунтов |
+| `Админ` | полный доступ к ролям, правам, пользователям и товарам |
 
-Может:
-- зарегистрироваться;
-- войти в систему;
-- получить свои данные;
-- изменить свой профиль;
-- деактивировать свой аккаунт.
+Дополнительные ограничения:
 
-Не может:
-- обращаться к административным маршрутам;
-- управлять товарами, ролями, правами и другими пользователями.
+- роль по умолчанию нельзя удалить;
+- при удалении роли пользователи переводятся на базовую роль;
+- административные операции защищены permission-проверками.
 
-### `Менеджер`
+## Валидация данных
 
-Может:
-- создавать товары;
-- изменять товары;
-- удалять товары.
-
-### `Хелпер`
-
-Может:
-- просматривать список пользователей;
-- восстанавливать мягко удалённых пользователей.
-
-### `Админ`
-
-Имеет полный доступ:
-- к товарам;
-- к пользователям;
-- к ролям;
-- к правам ролей.
-
-Дополнительные правила:
-- роль `Пользователь` нельзя удалять или переименовывать;
-- при удалении роли её пользователи переводятся на роль по умолчанию.
-
-## Валидация входных данных
-
-### Вход
+Примеры реализованных правил:
 
 - `identifier` принимает `email` или `login`;
-- `login`: только латиница, до 50 символов;
-- `password`: минимум 8 символов.
+- `login` — латиница, ограничение по длине;
+- `password` — минимальная длина;
+- `full_name` — 2 или 3 части, отчество опционально;
+- `confirm_password` должен совпадать с паролем;
+- при обновлении профиля отклоняются запросы без реальных изменений;
+- для товаров проверяются название, описание, изображение и цена.
 
-### Регистрация
+## Быстрый старт
 
-- `full_name`: 2 или 3 части;
-- допускаются кириллица и латиница;
-- имя и фамилия обязательны;
-- отчество опционально;
-- `user_login`: только латиница, до 50 символов;
-- `user_email`: корректный email;
-- `user_password`: минимум 8 символов;
-- `confirm_password` должен совпадать с паролем.
+### 1. Клонировать репозиторий
 
-### Обновление профиля
-
-- принимаются только реально изменённые поля;
-- новый email должен отличаться от текущего;
-- новый пароль должен отличаться от текущего;
-- пароль и подтверждение должны передаваться вместе.
-
-### Валидация товаров
-
-- `name_product`: от 2 до 255 символов;
-- `desc_product`: от 5 до 4000 символов;
-- изображение: `png`, `jpg`, `jpeg`;
-- размер изображения: до 5 МБ;
-- при создании товара изображение обязательно;
-- обновление без изменений отклоняется.
-
-## API
-
-### Аутентификация
-
-- `POST /auth/signup`
-- `POST /auth/signin`
-- `POST /auth/refresh`
-- `GET /auth/me`
-- `POST /auth/logout`
-
-### Личный кабинет
-
-- `POST /user/update-user-data`
-- `DELETE /user/delete-account`
-
-### Бизнес-объекты
-
-- `GET /products`
-
-### Административный API
-
-- `GET /admin/access`
-- `POST /admin/products`
-- `PATCH /admin/products/{product_id}`
-- `DELETE /admin/products/{product_id}`
-- `GET /admin/users`
-- `PATCH /admin/users/{user_id}`
-- `DELETE /admin/users/{user_id}`
-- `POST /admin/users/{user_id}/restore`
-- `GET /admin/roles`
-- `POST /admin/roles`
-- `PATCH /admin/roles/{role_id}`
-- `PATCH /admin/roles/{role_id}/permissions`
-- `DELETE /admin/roles/{role_id}`
-
-## Изображения товаров
-
-Файлы товаров хранятся в:
-- `assets/products`
-
-Пример имени файла:
-- `20260402_coffee-starter-kit.jpg`
-
-В БД сохраняется только путь, например:
-- `/assets/products/20260402_coffee-starter-kit.jpg`
-
-## Unit tests
-
-В проекте добавлены unit tests для сервисного слоя:
-- [tests/unit/services/test_auth_service.py](/E:/ProjectEM/tests/unit/services/test_auth_service.py)
-- [tests/unit/services/test_user_service.py](/E:/ProjectEM/tests/unit/services/test_user_service.py)
-- [tests/unit/services/test_admin_service.py](/E:/ProjectEM/tests/unit/services/test_admin_service.py)
-
-Общие фикстуры находятся в [tests/conftest.py](/E:/ProjectEM/tests/conftest.py).
-
-Запуск:
-
-```powershell
-.\venv\Scripts\python.exe -m pytest -q
+```bash
+git clone https://github.com/6oT9lpa/python-em.git
+cd python-em
 ```
 
-Текущий набор тестов покрывает:
-- успешный и неуспешный логин;
-- регистрацию;
-- refresh токенов;
-- обновление профиля;
-- мягкое удаление аккаунта;
-- проверки прав администратора.
+### 2. Создать окружение
 
-## Полезные команды
-
-Миграции:
+Windows PowerShell:
 
 ```powershell
-.\venv\Scripts\python.exe -m alembic upgrade head
-.\venv\Scripts\python.exe -m alembic current
-.\venv\Scripts\python.exe -m alembic check
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-Проверка импорта приложения:
+Linux / macOS:
 
-```powershell
-.\venv\Scripts\python.exe -c "import src.main; print('ok')"
+```bash
+python -m venv .venv
+source .venv/bin/activate
 ```
+
+### 3. Установить зависимости
+
+```bash
+pip install -r requirements.txt
+```
+
+Для запуска тестов:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+### 4. Подготовить `.env`
+
+Создайте `.env` на основе `.env.example`, если шаблон есть в репозитории. Минимальный набор переменных:
+
+```env
+PROJECT_NAME=ProjectEM Auth API
+PROJECT_VERSION=0.1.0
+DEBUG=True
+API_PREFIX=/api
+
+SECRET_KEY=change_me
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=projectem
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+
+ASSETS_DIR=assets
+```
+
+### 5. Применить миграции
+
+```bash
+python -m alembic upgrade head
+```
+
+### 6. Запустить приложение
+
+```bash
+python -m uvicorn src.main:app --reload
+```
+
+После запуска:
+
+- API: `http://localhost:8000`
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+
+## Запуск через Docker
+
+```bash
+docker compose up --build
+```
+
+Контейнер backend должен применять миграции при старте, если это настроено в Docker-скриптах проекта.
+
+## Тесты
+
+Запуск всех тестов:
+
+```bash
+pytest
+```
+
+Запуск с подробным выводом:
+
+```bash
+pytest -v
+```
+
+Что проверяется в тестах:
+
+- сервисный слой;
+- сценарии авторизации;
+- работа с пользователями;
+- обработка ошибок;
+- бизнес-правила вокруг ролей и permissions.
+
+## Что проект показывает работодателю
+
+- Умение проектировать REST API на FastAPI.
+- Понимание асинхронной работы с БД через SQLAlchemy.
+- Разделение API-слоя, схем, моделей и сервисов.
+- Владение JWT-аутентификацией и RBAC.
+- Навык работы с миграциями Alembic.
+- Умение запускать проект локально и через Docker.
+- Базовое покрытие бизнес-логики unit-тестами.
+
+## Статус проекта
+
+Пет-проект / портфолио-проект. Не является production-ready сервисом без дополнительной настройки безопасности, секретов, логирования, мониторинга и инфраструктуры.
